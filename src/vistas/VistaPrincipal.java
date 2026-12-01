@@ -426,6 +426,9 @@ public class VistaPrincipal extends BaseFrame {
             btnAgregar.setFocusPainted(false);
             btnAgregar.setAlignmentX(Component.CENTER_ALIGNMENT);
             btnAgregar.addActionListener(e -> agregarAlCarrito(p));
+            if (p.getStock() <= 0) {
+                BotonAviso.configurar(btnAgregar, p, st, VistaPrincipal.this); // sin stock: "Avísame cuando llegue"
+            }
 
             // BOTON DESEOS
             btnDeseos.setFont(new Font("Segoe UI", Font.BOLD, 10));

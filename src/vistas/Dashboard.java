@@ -57,6 +57,10 @@ public final class Dashboard extends BaseFrame {
         // Configurar renderer de imagenes para la columna 0
         tblProductos.getColumnModel().getColumn(0).setCellRenderer(new ImageRenderer());
         tblProductos.getColumnModel().getColumn(0).setPreferredWidth(70);
+        int[] anchos = {70, 30, 100, 100, 62, 40, 62, 130};
+        for (int i = 0; i < anchos.length; i++) {
+            tblProductos.getColumnModel().getColumn(i).setPreferredWidth(anchos[i]);
+        }
 
         configurarMenu();
         server.Server.setDashboard(this);
@@ -403,7 +407,7 @@ public final class Dashboard extends BaseFrame {
                 .addComponent(jLabel23)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jLabel22, javax.swing.GroupLayout.PREFERRED_SIZE, 37, javax.swing.GroupLayout.PREFERRED_SIZE)
-                .addContainerGap(12, Short.MAX_VALUE))
+                .addContainerGap(13, Short.MAX_VALUE))
         );
 
         jPanel7.setBackground(new java.awt.Color(30, 30, 30));
@@ -441,7 +445,7 @@ public final class Dashboard extends BaseFrame {
                 .addComponent(jLabel25)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jLabel24)
-                .addContainerGap(15, Short.MAX_VALUE))
+                .addContainerGap(12, Short.MAX_VALUE))
         );
 
         jPanel8.setBackground(new java.awt.Color(30, 30, 30));
@@ -475,7 +479,7 @@ public final class Dashboard extends BaseFrame {
                 .addComponent(jLabel28)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(jLabel27)
-                .addContainerGap(15, Short.MAX_VALUE))
+                .addContainerGap(12, Short.MAX_VALUE))
         );
 
         lblMenuProductos.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
@@ -762,17 +766,17 @@ public final class Dashboard extends BaseFrame {
         tblProductos.setForeground(new java.awt.Color(255, 255, 255));
         tblProductos.setModel(new javax.swing.table.DefaultTableModel(
             new Object [][] {
-                {null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null},
-                {null, null, null, null, null, null, null}
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null},
+                {null, null, null, null, null, null, null, null}
             },
             new String [] {
-                "Imagen", "ID", "Nombre", "Descripción", "Precio", "Stock", "Categoria"
+                "Imagen", "ID", "Nombre", "Descripción", "Precio", "Stock", "Categoria", "Esperando"
             }
         ) {
             boolean[] canEdit = new boolean [] {
-                false, false, false, false, false, false, false
+                false, false, false, false, false, false, false, false
             };
 
             public boolean isCellEditable(int rowIndex, int columnIndex) {
@@ -1725,7 +1729,8 @@ public final class Dashboard extends BaseFrame {
                 p.getDescripcion(),
                 formatoCLP.format(p.getPrecioBase()),
                 p.getStock(),
-                p.getCategoria()
+                p.getCategoria(),
+                st.textoEsperando(p.getId())
             });
         }
         actualizarReportes();
@@ -1786,7 +1791,15 @@ public final class Dashboard extends BaseFrame {
 
         });
     }
-    // El usuario puede hacer clic en los encabezados para ordenar datos de forma ascendente o descendente
+    public void actualizarColumnaEsperando() {
+        for (int fila = 0; fila < modeloTabla.getRowCount(); fila++) {
+            Object id = modeloTabla.getValueAt(fila, 1);
+            if (id instanceof Integer) { 
+                modeloTabla.setValueAt(st.textoEsperando((Integer) id), fila, 7);
+            }
+        }
+    }
+
     private void configurarTabla() {
         // Habilitar ordenamiento por columnas
         tblProductos.setAutoCreateRowSorter(true);

@@ -161,6 +161,9 @@ public class vistaListaDeseos extends javax.swing.JFrame {
 
             JButton mover = crearBoton("Mover al carrito", hayStock ? ROJO : new Color(51, 51, 51));
             mover.addActionListener(e -> moverAlCarrito(p));
+            if (!hayStock) {
+                BotonAviso.configurar(mover, p, st, this); // sin stock "Avísame cuando llegue"
+            }
             agregarCentrado(tarjeta, mover);
         }
 
