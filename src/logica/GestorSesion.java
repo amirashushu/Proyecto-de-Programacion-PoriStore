@@ -10,6 +10,7 @@ public class GestorSesion {
 // Inicia sesión con un cliente registrado
     public static void iniciarSesion(Cliente cliente) {
         clienteActual = cliente;
+        hostCliente.HostCliente.enviarSuscripciones(); 
     }
 
     public static void cerrarSesion() {

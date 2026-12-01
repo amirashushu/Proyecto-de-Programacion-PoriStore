@@ -38,7 +38,7 @@ public class SistemaTienda implements Serializable{
     private final HashMap<String,Cliente> clientes;  // Clientes registrados 
     private final Inventario inventario;
     private ArrayList<Ventas> ventas;
-    private final ArrayList<Cupon> cupones = new ArrayList<>();
+    private ArrayList<Cupon> cupones = new ArrayList<>();
     
     public SistemaTienda() {
         this.carritos = new ArrayList<>();
@@ -270,6 +270,9 @@ public class SistemaTienda implements Serializable{
             Pedido pedido = new Pedido(siguienteNumeroPedido(), venta, id);
             getPedidos().add(pedido);
             guardarDatos();
+            if (codigoCupon != null && !codigoCupon.isEmpty()) {
+                usarCupon(codigoCupon); // el admin lleva la cuenta de usos de todos los clientes
+            }
             Server.notificarPedido(pedido); 
         } else if (carro.getCarritoProductos().isEmpty()) {
             getCarritosRemotos().remove(id); // carrito vacio
@@ -588,6 +591,47 @@ public class SistemaTienda implements Serializable{
         return conOferta;
     }
 
+    // ========== AVISOS ==========
+    private java.util.HashMap<Integer, java.util.HashSet<String>> clientesEsperando;
+
+    private java.util.HashMap<Integer, java.util.HashSet<String>> getClientesEsperando() {
+        if (clientesEsperando == null) {
+            clientesEsperando = new java.util.HashMap<>();
+        }
+        return clientesEsperando;
+    }
+
+    public synchronized void agregarEsperando(int idProducto, String run) {
+        if (getClientesEsperando().computeIfAbsent(idProducto, k -> new java.util.HashSet<>()).add(run)) {
+            guardarDatos();
+        }
+    }
+
+    public synchronized void quitarEsperando(int idProducto, String run) {
+        java.util.HashSet<String> runs = getClientesEsperando().get(idProducto);
+        if (runs != null && runs.remove(run)) {
+            if (runs.isEmpty()) {
+                getClientesEsperando().remove(idProducto);
+            }
+            guardarDatos();
+        }
+    }
+
+    //Copia de los RUT que esperan ese producto
+    public synchronized ArrayList<String> getEsperando(int idProducto) {
+        java.util.HashSet<String> runs = getClientesEsperando().get(idProducto);
+        return runs == null ? new ArrayList<>() : new ArrayList<>(runs);
+    }
+
+    //Texto de la columna "Esperando" del Dashboard
+    public synchronized String textoEsperando(int idProducto) {
+        int n = getEsperando(idProducto).size();
+        if (n == 0) {
+            return "-";
+        }
+        return n == 1 ? "1 cliente esperando" : n + " clientes esperando";
+    }
+
     // --- GESTOR DE CUPONES ---
 
     // --- AGREGAR CUPON ---
@@ -629,6 +673,7 @@ public class SistemaTienda implements Serializable{
             if (vencimiento.isBefore(LocalDate.now()) || c.getUsos() <= 0){
                 cupones.remove(c);
                 guardarDatos();
+                Server.notificarCupones();
                 return false;
         }
         return true;
@@ -644,6 +689,26 @@ public class SistemaTienda implements Serializable{
         }
         return false;
     }
+    // En el admin, descuenta un uso del cupon, si no le quedan se elimina.
+    public synchronized void usarCupon(String codigo) {
+        Cupon cupon = buscarCuponXCodigo(codigo);
+        if (cupon == null) {
+            return;
+        }
+        cupon.setUsos(Math.max(0, cupon.getUsos() - 1));
+        if (cupon.getUsos() == 0) {
+            cupones.remove(cupon);
+        }
+        guardarDatos();
+        Server.notificarCupones();
+    }
+
+    // En el cliente, guarda la lista de cupones que manda el admin
+    public void reemplazarCupones(List<Cupon> delAdmin) {
+        cupones = new ArrayList<>(delAdmin);
+        guardarDatos();
+    }
+
     public boolean verificarCuponPuesto(String codigo){
         if (this.obtenerCarritoActual().getCupon() == null){
             return false;

@@ -45,7 +45,8 @@ public class HostCliente {
         Inventario invent = st.getInventario();
         try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
             PrintWriter out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), "UTF-8"), true)) {
-            serverOut = out; 
+            serverOut = out;
+            enviarSuscripciones(); 
             // Hilo para recibir mensajes
             Thread receiveThread = new Thread(() -> {
                 try {
@@ -170,6 +171,30 @@ public class HostCliente {
                             java.awt.EventQueue.invokeLater(() -> javax.swing.JOptionPane.showMessageDialog(
                                     null, texto, "Estado de tu pedido", javax.swing.JOptionPane.INFORMATION_MESSAGE));
                         
+                         }else if ("cupones".equals(type)) {
+                            String lista = extractJsonField(line, "lista");
+                            java.util.List<entidades.Cupon> delAdmin = new java.util.ArrayList<>();
+                            if (lista != null && !lista.isEmpty()) {
+                                for (String texto : lista.split(";")) {
+                                    String[] d = texto.split("\\|");
+                                    delAdmin.add(new entidades.Cupon(
+                                            java.net.URLDecoder.decode(d[0], java.nio.charset.StandardCharsets.UTF_8),
+                                            Double.parseDouble(d[1]), Integer.parseInt(d[2]), Integer.parseInt(d[3]),
+                                            java.time.LocalDate.parse(d[4])));
+                                }
+                            }
+                            st.reemplazarCupones(delAdmin);
+                         }else if ("reposicion".equals(type)) {
+                            // Llego stock de un producto en el que se apreto "Avisame cuando llegue"
+                            int id = Integer.parseInt(extractJsonField(line, "id"));
+                            String run = extractJsonField(line, "run");
+                            Producto repuesto = st.buscarPorId(id);
+                            entidades.Cliente suscrito = GestorSesion.getClienteActual();
+                            if (repuesto != null && suscrito != null && suscrito.getRut().equals(run)) {
+                                suscrito.quitarSuscripcion(id);
+                                st.guardarDatos();
+                                java.awt.EventQueue.invokeLater(() -> avisarReposicion(st, repuesto));
+                            }
                          }else if ("deseo".equals(type)) {
                             try {
                                 String idStr = extractJsonField(line, "id");
@@ -181,7 +206,7 @@ public class HostCliente {
                                 if (prod != null && cliente != null) {
                                     String nombre = prod.getNombre();
                                 
-                                    if (cliente.tieneEnDeseos(nombre) || cliente.tieneEnDeseos(idStr)) {
+                                    if ((cliente.tieneEnDeseos(nombre) || cliente.tieneEnDeseos(idStr)) && !cliente.estaSuscrito(id)) {
                                         java.awt.EventQueue.invokeLater(() -> javax.swing.JOptionPane.showMessageDialog(
                                             null, "¡Ha vuelto tu producto preferido " + nombre + "! Se han agregado " + stockStr + " unidades.", 
                                             "Lista de deseos", javax.swing.JOptionPane.INFORMATION_MESSAGE));
@@ -293,6 +318,41 @@ public class HostCliente {
         broadcast(json);
     }
     
+    //Le pide al servidor que avise cuando el producto vuelva a tener stock
+    public static void enviarSuscripcion(int idProducto, String run) {
+        if (serverOut != null) {
+            broadcast("{\"type\": \"suscripcion\", \"producto\": \"" + idProducto + "\", \"run\": \"" + escapeJson(run) + "\"}");
+        }
+    }
+
+    //Envia todas las suscripciones pendientes del cliente 
+    public static void enviarSuscripciones() {
+        entidades.Cliente cliente = GestorSesion.getClienteActual();
+        if (cliente == null) {
+            return;
+        }
+        for (Integer id : new java.util.ArrayList<>(cliente.getSuscripciones())) {
+            enviarSuscripcion(id, cliente.getRut());
+        }
+    }
+
+    //Aviso de reposicion con boton para agregar el producto al carrito
+    private static void avisarReposicion(SistemaTienda st, Producto p) {
+        Object[] opciones = {"Agregar al carrito", "Cerrar"};
+        int elegido = JOptionPane.showOptionDialog(null, "¡" + p.getNombre() + " ya está disponible!", "Producto disponible",
+                JOptionPane.DEFAULT_OPTION, JOptionPane.INFORMATION_MESSAGE, null, opciones, opciones[0]);
+        if (elegido != 0) {
+            return;
+        }
+        if (st.obtenerCarritoActual().agregarProCarrito(p, 1)) {
+            st.guardarDatos();
+            logica.GestorReserva.iniciar(st.obtenerCarritoActual(), st); //mismo tiempo de reserva que "Agregar"
+            JOptionPane.showMessageDialog(null, p.getNombre() + " se agregó a tu carrito.");
+        } else {
+            JOptionPane.showMessageDialog(null, "No hay stock suficiente de " + p.getNombre() + ".", "Sin stock", JOptionPane.WARNING_MESSAGE);
+        }
+    }
+
     private static void broadcast(String mensajeJson) {        
         if (serverOut != null) {
             serverOut.println(mensajeJson); // Envía el mensaje al servidor
