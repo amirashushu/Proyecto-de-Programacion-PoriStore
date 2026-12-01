@@ -24,16 +24,16 @@ public class EntregaPedido implements Serializable{
     
     public int calcularCostoEnvio(){
         int costo;
-        if(this.región == "Región del Maule"){
+        if("Región del Maule".equals(this.región)){
             costo = 2000;
             return costo;
-        } else if (this.región == "Región de Ñuble" || this.región == "Región del Biobío" || this.región == "Región del Libertador General Bernardo O'Higgins" || this.región == "Región Metropolitana de Santiago"){
+        } else if ("Región de Ñuble".equals(this.región) || "Región del Biobío".equals(this.región) || "Región del Libertador General Bernardo O'Higgins".equals(this.región) || "Región Metropolitana de Santiago".equals(this.región)){
             costo = 3000;
             return costo;
-        } else if (this.región == "Región de Atacama" || this.región == "Región de Coquimbo" || this.región == "Región de Valparaíso" || this.región == "Región de La Araucanía" || this.región == "Región de Los Ríos" || this.región == "Región de Los Lagos"){
+        } else if ("Región de Atacama".equals(this.región) || "Región de Coquimbo".equals(this.región) || "Región de Valparaíso".equals(this.región) || "Región de La Araucanía".equals(this.región) || "Región de Los Ríos".equals(this.región) || "Región de Los Lagos".equals(this.región)){
             costo = 5000;
             return costo;
-        } else if (this.región == "Región de Tarapacá" || this.región == "Región de Antofagasta" || this.región == "Región de Aysén del General Carlos Ibáñez del Campo"){
+        } else if ("Región de Tarapacá".equals(this.región) || "Región de Antofagasta".equals(this.región) || "Región de Aysén del General Carlos Ibáñez del Campo".equals(this.región)){
             costo = 8000;
             return costo;
         } else{

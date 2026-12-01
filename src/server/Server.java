@@ -119,6 +119,13 @@ public class Server {
                     out.println(createJsonProducto(p));
                 }
             }
+            if (st != null) {
+                synchronized (st.getCupones()) {
+                    for (entidades.Cupon cupon : st.getCupones()) {
+                        out.println(createJsonCupon(cupon));
+                    }
+                }
+            }
 
             String line;
             
@@ -142,10 +149,18 @@ public class Server {
                         String numero = extractJsonField(line, "numero");
                         String cel = extractJsonField(line, "cel");
                         String comentarios = extractJsonField(line, "comentarios");
+                        String costoEnvio = extractJsonField(line, "costo_envio");
                         
                         entidades.EntregaPedido entrega = null;
                         if (metodo != null && !metodo.isEmpty()) {
                             entrega = new entidades.EntregaPedido(metodo, region, ciudad, calle, numero, cel, comentarios); 
+                            if (costoEnvio != null) {
+                                try {
+                                    entrega.setCostoEnvio(Integer.parseInt(costoEnvio));
+                                } catch (NumberFormatException ignored) {
+                                    entrega.setCostoEnvio(0);
+                                }
+                            }
                         }
 
                         sistemaAdmin.actualizarCarritoRemoto(
@@ -315,6 +330,9 @@ public class Server {
     public static void notificarCreacion (Producto p){
         broadcast(createJsonProducto(p));
     }
+    public static void notificarCupon(entidades.Cupon cupon) {
+        if (cupon != null) broadcast(createJsonCupon(cupon));
+    }
     //Le avisa al cliente dueño del pedido su numero y estado (si sigue conectado)
     public static void notificarPedido(entidades.Pedido p) {
         PrintWriter clienteOut = clientePorCarrito.get(p.getIdCarritoCliente());
@@ -373,6 +391,13 @@ public class Server {
         json.append("\"oferta_hasta\": \"").append(p.getOfertaHasta() != null ? p.getOfertaHasta().toString() : "").append("\"");
         json.append("}");
         return json.toString();
+    }
+    private static String createJsonCupon(entidades.Cupon cupon) {
+        return "{\"type\": \"cupon_sync\", \"codigo\": \"" + escapeJson(cupon.getCodigo())
+                + "\", \"porcentaje\": \"" + cupon.getPorcentaje()
+                + "\", \"usos\": " + cupon.getUsos()
+                + ", \"dias\": " + cupon.getDias()
+                + ", \"creacion\": \"" + cupon.getCreacion() + "\"}";
     }
     // Método para escapar caracteres especiales en JSON
     private static String escapeJson(String text) {

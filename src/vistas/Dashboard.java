@@ -1117,8 +1117,8 @@ public final class Dashboard extends BaseFrame {
             double precio = Double.parseDouble(strPrecio);
             int stock = Integer.parseInt(strStock);
 
-            if (precio < 0 || stock < 0) {
-                javax.swing.JOptionPane.showMessageDialog(this, "El precio y stock no pueden ser negativos.", "Error de Validación", javax.swing.JOptionPane.ERROR_MESSAGE);
+            if (!Double.isFinite(precio) || precio < 0 || stock < 0) {
+                javax.swing.JOptionPane.showMessageDialog(this, "El precio debe ser finito y el stock no puede ser negativo.", "Error de Validación", javax.swing.JOptionPane.ERROR_MESSAGE);
                 return;
             }
             // No permite dos productos con el mismo nombre (al editar, se ignora el propio producto)
