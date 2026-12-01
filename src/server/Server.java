@@ -24,6 +24,7 @@ public class Server {
     private static final Set<PrintWriter> clientesConectados = new CopyOnWriteArraySet<>();
     private static final HashMap<PrintWriter, StringBuilder> historialCliente= new HashMap<>();
     private static final java.util.Map<String, PrintWriter> clientePorCarrito = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Map<String, PrintWriter> clientePorRun = new java.util.concurrent.ConcurrentHashMap<>();
     private static vistas.Dashboard dashboardTabla;
     private static boolean servidorIniciado;
     private static FileChannel canalBloqueoAdmin;
@@ -119,6 +120,7 @@ public class Server {
                     out.println(createJsonProducto(p));
                 }
             }
+            out.println(createJsonCupones(st)); // tambien los cupones vigentes
 
             String line;
             
@@ -162,6 +164,27 @@ public class Server {
                     continue;
                 }
 
+                //Un cliente pide que le avisen cuando un producto vuelva a tener stock
+                if ("suscripcion".equals(type)) {
+                    String run = extractJsonField(line, "run");
+                    String idProducto = extractJsonField(line, "producto");
+                    if (run != null && idProducto != null) {
+                        try {
+                            int id = Integer.parseInt(idProducto.trim());
+                            clientePorRun.put(run, out);
+                            st.agregarEsperando(id, run);
+                            Producto p = invent.buscarPorId(id);
+                            if (p != null) {
+                                atenderSuscripciones(p); //por si el stock llego mientras estaba desconectado
+                            }
+                            refrescarEsperando();
+                        } catch (NumberFormatException e) {
+                            out.println(createJsonMessage("Suscripcion invalida."));
+                        }
+                    }
+                    continue;
+                }
+
                 if ("data_exchange".equals(type)) {
                     String cantidadStr = extractJsonField(line, "numero");
                     String idStr = extractJsonField(line, "texto");
@@ -181,6 +204,7 @@ public class Server {
                         }
 
                         int stockActual;
+                        Producto actualizado;
 
                         // Buscar, validar, actualizar y leer el stock como una sola operación 
                         synchronized (invent) {
@@ -197,6 +221,7 @@ public class Server {
 
                             invent.actualizarInventario(p, cantidad);
                             stockActual = p.getStock();
+                            actualizado = p;
                         }
                         if (dashboardTabla != null) {
                             java.awt.EventQueue.invokeLater(() -> {
@@ -204,6 +229,7 @@ public class Server {
                             });
                         }
                         broadcast(createJsonData(stockActual, String.valueOf(id)));
+                        atenderSuscripciones(actualizado); 
                         
                     } catch (NumberFormatException e) {
                         out.println(createJsonMessage("La cantidad y el id deben ser enteros válidos."));
@@ -297,6 +323,8 @@ public class Server {
                 clientesConectados.remove(out);
                 historialCliente.remove(out);
                 clientePorCarrito.values().remove(out); // ya no se le pueden mandar avisos de pedido
+                PrintWriter desconectado = out;
+                clientePorRun.values().removeIf(w -> w == desconectado); // sigue esperando, se le avisa cuando vuelva
             }
             try {
                 clientSocket.close();
@@ -314,7 +342,49 @@ public class Server {
     }
     public static void notificarCreacion (Producto p){
         broadcast(createJsonProducto(p));
+        atenderSuscripciones(p);
     }
+
+    //Si el producto tiene stock, avisa a los suscritos que esten conectados y los saca de la espera
+    private static void atenderSuscripciones(Producto p) {
+        if (sistemaAdmin == null || p.getStock() <= 0) {
+            return;
+        }
+        for (String run : sistemaAdmin.getEsperando(p.getId())) {
+            PrintWriter clienteOut = clientePorRun.get(run);
+            if (clienteOut != null && clientesConectados.contains(clienteOut)) {
+                clienteOut.println("{\"type\": \"reposicion\", \"id\": " + p.getId() + ", \"run\": \"" + escapeJson(run) + "\"}");
+                clienteOut.flush();
+                sistemaAdmin.quitarEsperando(p.getId(), run);
+            }
+        }
+        refrescarEsperando();
+    }
+
+    private static void refrescarEsperando() {
+        if (dashboardTabla != null) {
+            java.awt.EventQueue.invokeLater(() -> dashboardTabla.actualizarColumnaEsperando());
+        }
+    }
+    public static void notificarCupones() {
+        if (sistemaAdmin != null) {
+            broadcast(createJsonCupones(sistemaAdmin));
+        }
+    }
+
+    private static String createJsonCupones(logica.SistemaTienda st) {
+        StringBuilder lista = new StringBuilder();
+        for (entidades.Cupon c : new java.util.ArrayList<>(st.getCupones())) {
+            if (lista.length() > 0) {
+                lista.append(";");
+            }
+            lista.append(java.net.URLEncoder.encode(c.getCodigo(), java.nio.charset.StandardCharsets.UTF_8))
+                    .append("|").append(c.getPorcentaje()).append("|").append(c.getUsos())
+                    .append("|").append(c.getDias()).append("|").append(c.getCreacion());
+        }
+        return "{\"type\": \"cupones\", \"lista\": \"" + lista + "\"}";
+    }
+
     //Le avisa al cliente dueño del pedido su numero y estado (si sigue conectado)
     public static void notificarPedido(entidades.Pedido p) {
         PrintWriter clienteOut = clientePorCarrito.get(p.getIdCarritoCliente());

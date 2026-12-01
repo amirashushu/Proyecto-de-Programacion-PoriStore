@@ -49,6 +49,27 @@ public class Cliente implements Serializable {
     return getListaDeseos().contains(idProducto);
     }
 
+    private java.util.Set<Integer> suscripciones;
+
+    public java.util.Set<Integer> getSuscripciones() {
+        if (suscripciones == null) {
+            suscripciones = new java.util.HashSet<>();
+        }
+        return suscripciones;
+    }
+
+    public boolean estaSuscrito(int idProducto) {
+        return getSuscripciones().contains(idProducto);
+    }
+
+    public void suscribirReposicion(int idProducto) {
+        getSuscripciones().add(idProducto);
+    }
+
+    public void quitarSuscripcion(int idProducto) {
+        getSuscripciones().remove(idProducto);
+    }
+
     public String getRut() {
         return rut;
     }
