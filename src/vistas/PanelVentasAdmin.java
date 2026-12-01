@@ -332,7 +332,7 @@ public void actualizarTablaVentas() {
 
         for (entidades.Ventas v : st.getVentas()) {
             entidades.Carro c = v.getCarroVenta();
-            if (c == null) continue;
+            if (c == null || ventaCancelada(v)) continue;
 
             String rutCliente = (c.getRun() != null && !c.getRun().isEmpty()) ? c.getRun() : "Sin RUT";
             String fecha = (v.getFecha() != null) ? v.getFecha().toString() : "-";
@@ -377,9 +377,12 @@ public void actualizarTablaVentas() {
     private void actualizarKPIsVentas() {  
         double gananciasTotales = 0;
         if (st == null) return;
-        int cantidadVentas = st.getVentas().size(); //total de ventas realizadas
+        int cantidadVentas = 0;
         for(entidades.Ventas v : st.getVentas()){
-            if (v.getCarroVenta() != null) gananciasTotales += v.getCarroVenta().getSubTotal();
+            if (v.getCarroVenta() != null && !ventaCancelada(v)) {
+                cantidadVentas++;
+                gananciasTotales += v.getCarroVenta().getSubTotal();
+            }
         }
         int gananciasTotalesINT = (int) gananciasTotales;
 
@@ -393,6 +396,15 @@ public void actualizarTablaVentas() {
         // Permite ordenar columnas y filtrar sin modificar los datos originales
         filtroVentas = new TableRowSorter<>((DefaultTableModel) tblVentas.getModel());
         tblVentas.setRowSorter(filtroVentas);
+    }
+
+    private boolean ventaCancelada(entidades.Ventas venta) {
+        for (entidades.Pedido pedido : st.getPedidos()) {
+            if (pedido.getVenta() == venta && pedido.getEstado() == entidades.EstadoPedido.Cancelado) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void configurarBusqueda() {
@@ -463,7 +475,7 @@ public void actualizarTablaVentas(java.util.List<entidades.Ventas> listaVentas) 
     java.text.NumberFormat formatoCLP = java.text.NumberFormat.getCurrencyInstance(new java.util.Locale("es", "CL"));
 
     for (entidades.Ventas v : listaVentas) {
-        if (v.getCarroVenta() == null) continue;
+        if (v.getCarroVenta() == null || ventaCancelada(v)) continue;
 
         // Formatear la fecha y hora usando los getters correspondientes
         String fecha = (v.getFecha() != null) ? v.getFecha().toString() : "-";
@@ -479,7 +491,7 @@ public void actualizarTablaVentas(java.util.List<entidades.Ventas> listaVentas) 
             productosStr.append(entry.getKey().getNombre()).append(" x").append(entry.getValue());
         }
 
-        double total = v.getCarroVenta().getTotal();
+        double total = v.getCarroVenta().getTotal() + v.getCostoEnvio();
 
         modelo.addRow(new Object[]{
             v.getIdVenta(),

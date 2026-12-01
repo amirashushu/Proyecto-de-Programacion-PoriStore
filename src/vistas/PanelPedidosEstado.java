@@ -715,7 +715,7 @@ public final class PanelPedidosEstado extends BaseFrame {
                      .append(" - ").append(SistemaTienda.formatoPesos(prod.getPrecio() * entrada.getValue()));
         }
         labelProductos.setText(productos.append("</html>").toString());
-        labelTotal.setText("Total: " + SistemaTienda.formatoPesos(carro.getTotal()));
+        labelTotal.setText("Total: " + SistemaTienda.formatoPesos(carro.getTotal() + p.getVenta().getCostoEnvio()));
 
         //el siguiente estado, que es el único al que se puede avanzar
         int siguiente = p.getEstado().ordinal() + 1;

@@ -67,6 +67,17 @@ public class HostCliente {
                                 p.setStock(cantidad);
                                 System.out.println("[Cliente] Stock actualizado para producto ID " + id + ": " + cantidad);
                             }
+                        } else if ("cupon_sync".equals(type)) {
+                            try {
+                                String codigo = extractJsonField(line, "codigo");
+                                double porcentaje = Double.parseDouble(extractJsonField(line, "porcentaje"));
+                                int usos = Integer.parseInt(extractJsonField(line, "usos"));
+                                int dias = Integer.parseInt(extractJsonField(line, "dias"));
+                                java.time.LocalDate creacion = java.time.LocalDate.parse(extractJsonField(line, "creacion"));
+                                st.sincronizarCupon(new entidades.Cupon(codigo, porcentaje, usos, dias, creacion));
+                            } catch (RuntimeException e) {
+                                System.err.println("Error sincronizando cupón: " + e.getMessage());
+                            }
                             
                         } else if ("message".equals(type)) {
                             String content = extractJsonField(line, "content");
@@ -285,6 +296,7 @@ public class HostCliente {
         String numero = (entrega != null && entrega.getNumero() != null) ? entrega.getNumero() : "";
         String cel = (entrega != null && entrega.getCel() != null) ? entrega.getCel() : "";
         String comentarios = (entrega != null && entrega.getComentarios() != null) ? entrega.getComentarios() : "";
+        int costoEnvio = entrega != null ? entrega.getCostoEnvio() : 0;
         String cupon = carro.getCupon() != null ? carro.getCupon().getCodigo() : "";
         String cuponPorcentaje = carro.getCupon() != null ? String.valueOf(carro.getCupon().getPorcentaje()) : "";
 
@@ -300,6 +312,7 @@ public class HostCliente {
                 + "\"numero\": \"" + escapeJson(numero) + "\", "
                 + "\"cel\": \"" + escapeJson(cel) + "\", "
                 + "\"comentarios\": \"" + escapeJson(comentarios) + "\", "
+                + "\"costo_envio\": " + costoEnvio + ", "
                 + "\"cupon\": \"" + escapeJson(cupon) + "\", "
                 + "\"cupon_porcentaje\": \"" + cuponPorcentaje + "\"}";
         broadcast(json);

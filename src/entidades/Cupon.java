@@ -48,7 +48,7 @@ public class Cupon implements Serializable {
         return creacion.plusDays(dias);
     }
     public boolean validarCupon(String c){
-        return this.codigo.equals(c);
+        return c != null && this.codigo.trim().equalsIgnoreCase(c.trim());
     }
     
     

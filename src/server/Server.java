@@ -120,7 +120,13 @@ public class Server {
                     out.println(createJsonProducto(p));
                 }
             }
-            out.println(createJsonCupones(st)); // tambien los cupones vigentes
+            if (st != null) {
+                synchronized (st.getCupones()) {
+                    for (entidades.Cupon cupon : st.getCupones()) {
+                        out.println(createJsonCupon(cupon));
+                    }
+                }
+            }
 
             String line;
             
@@ -144,10 +150,18 @@ public class Server {
                         String numero = extractJsonField(line, "numero");
                         String cel = extractJsonField(line, "cel");
                         String comentarios = extractJsonField(line, "comentarios");
+                        String costoEnvio = extractJsonField(line, "costo_envio");
                         
                         entidades.EntregaPedido entrega = null;
                         if (metodo != null && !metodo.isEmpty()) {
                             entrega = new entidades.EntregaPedido(metodo, region, ciudad, calle, numero, cel, comentarios); 
+                            if (costoEnvio != null) {
+                                try {
+                                    entrega.setCostoEnvio(Integer.parseInt(costoEnvio));
+                                } catch (NumberFormatException ignored) {
+                                    entrega.setCostoEnvio(0);
+                                }
+                            }
                         }
 
                         sistemaAdmin.actualizarCarritoRemoto(
@@ -344,6 +358,9 @@ public class Server {
         broadcast(createJsonProducto(p));
         atenderSuscripciones(p);
     }
+    public static void notificarCupon(entidades.Cupon cupon) {
+        if (cupon != null) broadcast(createJsonCupon(cupon));
+    }
 
     //Si el producto tiene stock, avisa a los suscritos que esten conectados y los saca de la espera
     private static void atenderSuscripciones(Producto p) {
@@ -443,6 +460,13 @@ public class Server {
         json.append("\"oferta_hasta\": \"").append(p.getOfertaHasta() != null ? p.getOfertaHasta().toString() : "").append("\"");
         json.append("}");
         return json.toString();
+    }
+    private static String createJsonCupon(entidades.Cupon cupon) {
+        return "{\"type\": \"cupon_sync\", \"codigo\": \"" + escapeJson(cupon.getCodigo())
+                + "\", \"porcentaje\": \"" + cupon.getPorcentaje()
+                + "\", \"usos\": " + cupon.getUsos()
+                + ", \"dias\": " + cupon.getDias()
+                + ", \"creacion\": \"" + cupon.getCreacion() + "\"}";
     }
     // Método para escapar caracteres especiales en JSON
     private static String escapeJson(String text) {

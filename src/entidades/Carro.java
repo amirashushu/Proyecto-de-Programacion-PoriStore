@@ -199,5 +199,23 @@ public class Carro implements Serializable {
     public void setCupon(Cupon cupon) {
         this.cupon = cupon;
     }
+
+    public void congelarPrecios() {
+        HashMap<Producto, Integer> productosCongelados = new HashMap<>();
+        for (Map.Entry<Producto, Integer> entrada : carritoProductos.entrySet()) {
+            Producto original = entrada.getKey();
+            Producto copia = new Producto(
+                    original.getId(),
+                    original.getNombre(),
+                    original.getDescripcion(),
+                    original.getPrecio(),
+                    original.getStock(),
+                    original.getCategoria(),
+                    original.getRutaImagen());
+            productosCongelados.put(copia, entrada.getValue());
+        }
+        carritoProductos.clear();
+        carritoProductos.putAll(productosCongelados);
+    }
     
 }

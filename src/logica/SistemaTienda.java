@@ -252,7 +252,17 @@ public class SistemaTienda implements Serializable{
         if ("Pagado".equals(estado)) {
             // Compra confirmada, deja de estar activo y queda registrada como venta en el admin
             getCarritosRemotos().remove(id);
+            if (codigoCupon != null && !codigoCupon.isEmpty()) {
+                Cupon cuponUsado = buscarCuponXCodigo(codigoCupon);
+                if (cuponUsado != null) {
+                    cuponUsado.setUsos(cuponUsado.getUsos() - 1);
+                    if (cuponUsado.getUsos() <= 0) cupones.remove(cuponUsado);
+                    guardarDatos();
+                    Server.notificarCupon(cuponUsado);
+                }
+            }
             carro.setEstado("Pagado");
+            carro.congelarPrecios();
             carritos.add(carro);
             Ventas venta = new Ventas(carro, ventas.size() + 1, e, e.getCostoEnvio());
             getVentas().add(venta);
@@ -309,6 +319,7 @@ public class SistemaTienda implements Serializable{
             this.verificarVencimientoCupon(cuponCarro);
         }
         hostCliente.HostCliente.notificarCarrito(c, metodoEntrega); // el admin la registra como venta y la saca de carritos activos
+        c.congelarPrecios();
         Ventas venta = new Ventas(c, nuevoId, metodoEntrega, metodoEntrega.getCostoEnvio());//se guarda en la lista de ventas
         ventas.add(venta);
         Pedido pedido = new Pedido(siguienteNumeroPedido(), venta, c.getIdSesion());
@@ -501,7 +512,7 @@ public class SistemaTienda implements Serializable{
 // ========== OFERTAS ==========
 
     private String validarOferta(double porcentaje, int dias) {
-        if (porcentaje < 1 || porcentaje > 99) {
+        if (!Double.isFinite(porcentaje) || porcentaje < 1 || porcentaje > 99) {
             return "El descuento debe estar entre 1 y 99 %.";
         }
         if (dias < 1) {
@@ -632,8 +643,17 @@ public class SistemaTienda implements Serializable{
     }
         cupones.add(cupon);
         guardarDatos();
-        Server.notificarCupones(); // los clientes conectados reciben el cupon nuevo
+        Server.notificarCupon(cupon);
         return true;
+    }
+
+    /** Actualiza en el cliente la copia local de un cupón enviado por el servidor. */
+    public void sincronizarCupon(Cupon cupon) {
+        if (cupon == null) return;
+        Cupon existente = buscarCuponXCodigo(cupon.getCodigo());
+        if (existente != null) cupones.remove(existente);
+        if (cupon.getUsos() > 0) cupones.add(cupon);
+        guardarDatos();
     }
 
    
@@ -650,7 +670,7 @@ public class SistemaTienda implements Serializable{
     }
     private boolean verificarVencimientoCupon(Cupon c){
         LocalDate vencimiento=c.getCreacion().plusDays(c.getDias());
-            if (vencimiento.isBefore(LocalDate.now()) || c.getUsos() == 0){
+            if (vencimiento.isBefore(LocalDate.now()) || c.getUsos() <= 0){
                 cupones.remove(c);
                 guardarDatos();
                 Server.notificarCupones();
