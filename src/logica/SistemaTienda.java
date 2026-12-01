@@ -252,15 +252,6 @@ public class SistemaTienda implements Serializable{
         if ("Pagado".equals(estado)) {
             // Compra confirmada, deja de estar activo y queda registrada como venta en el admin
             getCarritosRemotos().remove(id);
-            if (codigoCupon != null && !codigoCupon.isEmpty()) {
-                Cupon cuponUsado = buscarCuponXCodigo(codigoCupon);
-                if (cuponUsado != null) {
-                    cuponUsado.setUsos(cuponUsado.getUsos() - 1);
-                    if (cuponUsado.getUsos() <= 0) cupones.remove(cuponUsado);
-                    guardarDatos();
-                    Server.notificarCupon(cuponUsado);
-                }
-            }
             carro.setEstado("Pagado");
             carro.congelarPrecios();
             carritos.add(carro);
