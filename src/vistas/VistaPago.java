@@ -56,7 +56,7 @@ public class VistaPago extends javax.swing.JFrame {
 
         //Antes de todo, calcula el precio del envio y lo setea (si es mayor a 100mil el envio es free)
         if(carro.calcularTotal() < 100000  && "Despacho a domicilio".equals(entrega.getMetodoEntrega())){
-            entrega.setCostoEnvio(entrega.calcularCostoEnvio());
+            entrega.setCostoEnvio(entrega.calcularCostoEnvio(carro));
         }
              
         // Tabla del comprobante

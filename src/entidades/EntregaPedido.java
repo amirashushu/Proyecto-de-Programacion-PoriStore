@@ -1,6 +1,7 @@
 package entidades;
 
 import java.io.Serializable;
+import entidades.Carro;
 
 public class EntregaPedido implements Serializable{
     private String metodoEntrega;
@@ -19,11 +20,15 @@ public class EntregaPedido implements Serializable{
         this.numero = numero;
         this.cel = cel;
         this.comentarios = comentarios;
-        this.costoEnvio = 0;  //FALTA LO DE CALCULAR EL COSTO DE ENVIO
+        this.costoEnvio = 0; 
     }
     
-    public int calcularCostoEnvio(){
+    public int calcularCostoEnvio(Carro c){
         int costo;
+        if (c.getSubTotal() >= 100000){
+            costo = 0;
+            return costo;
+        }
         if("Región del Maule".equals(this.región)){
             costo = 2000;
             return costo;
