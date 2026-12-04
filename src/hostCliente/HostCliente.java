@@ -10,7 +10,9 @@ import logica.GestorSesion;
 import logica.SistemaTienda;
 
 public class HostCliente {
-    private static final String HOST = System.getProperty("poristore.server.host", "127.0.0.1");
+    private static String getHost() {
+        return System.getProperty("poristore.server.host", "127.0.0.1");
+    }
     private static final int PORT = 65432;
     private static PrintWriter serverOut;
     private static vistas.VistaPrincipal vistaPrincipalActiva;
@@ -25,12 +27,13 @@ public class HostCliente {
     
     public void initHost(SistemaTienda st){
         while (true) {
+            String host = getHost();
             try (Socket socket = new Socket()) {
-                socket.connect(new InetSocketAddress(HOST, PORT));
+                socket.connect(new InetSocketAddress(host, PORT));
                 System.out.println("[+] Conectado exitosamente al servidor.");
                 handleConnection(socket, st);
             } catch (ConnectException e) {
-                System.err.println("[!] Servidor no disponible en " + HOST + ":" + PORT + ". Reintentando en 3 segundos...");
+                System.err.println("[!] Servidor no disponible en " + host + ":" + PORT + ". Reintentando en 3 segundos...");
             } catch (IOException e) {
                 System.err.println("Error en el cliente: " + e.getMessage() + ". Reintentando en 3 segundos...");
             }
@@ -41,6 +44,8 @@ public class HostCliente {
             }
         }
     }
+    
+    
     private static void handleConnection(Socket socket, SistemaTienda st) {
         Inventario invent = st.getInventario();
         try (BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));

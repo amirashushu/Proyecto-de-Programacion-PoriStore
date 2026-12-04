@@ -1,6 +1,7 @@
 package proyectoporinga;
 
 import hostCliente.HostCliente;
+import java.util.Scanner;
 import javax.swing.UIManager;
 import logica.SistemaTienda;
 import vistas.VistaPrincipal;
@@ -10,6 +11,14 @@ public final class HostApp {
     private HostApp() { }
 
     public static void main(String[] args) {
+        Scanner scanner = new Scanner(System.in);
+        System.out.print("Ingrese IP del servidor (Enter para 127.0.0.1): ");
+        String ip = scanner.nextLine().trim();
+        if (ip.isEmpty()) {
+            ip = "127.0.0.1";
+        }
+
+        System.setProperty("poristore.server.host", ip);
         System.setProperty("poristore.data", "datosPoriStore-host.dat");
         configurarInterfaz();
         SistemaTienda sistema = SistemaTienda.cargarDatos();
